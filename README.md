@@ -1,0 +1,67 @@
+# Feel and Hear the Obstacle — DT2140 Prototype
+
+Portrait **Two-Lane Tap-to-Switch Runner** prototype for the KTH **DT2140 Multimodal Interaction and Interfaces** experiment.
+
+The prototype investigates how **progressive distance-mapped audio and haptic warnings** affect obstacle-avoidance performance (reaction time, collision rate, premature actions) and cognitive workload (NASA-TLX) across **Clear** and **Visually Degraded (Foggy)** segments.
+
+---
+
+## Project Structure & Ownership
+
+```text
+runner-prototype/
+├── index.html          # [Track 1 · Done] Start config UI, Canvas, Debug HUD, Summary overlay, MockHooks
+├── styles.css          # [Track 1 · Done] Portrait 100dvh mobile layout (no zoom / no overscroll)
+├── seeds.js            # [Track 1 · Done] Mulberry32 deterministic level generator (Practice + Seeds 1–4)
+├── game.js             # [Track 1 · Done] Delta-time physics, fog state machine, Canvas renderer, GameHooks bus
+├── audio_haptics.js    # [Track 2 · TODO] Web Audio 3-tier tones + Web Vibration 3-tier pulse patterns
+├── logger.js           # [Track 2 · TODO] Event telemetry, localStorage backup, JSON/CSV export
+├── README.md           # Project overview & quick start
+└── HANDOFF_TRACK2.md   # Detailed integration & handoff guide for Track 2 teammate
+```
+
+---
+
+## Quick Start (Local Testing)
+
+Pure vanilla HTML5 + CSS3 + ES6 Modules — **no build tools or npm install required**.
+
+### 1. Start a local static server
+```bash
+cd runner-prototype
+python3 -m http.server 8000
+```
+
+### 2. Open in browser
+- **MacBook / Desktop**: Open `http://localhost:8000` (use Chrome DevTools Device Toolbar for mobile viewport, or test with mouse clicks / `Space` / `ArrowLeft` / `ArrowRight`).
+- **Phone on same Wi-Fi**: Open `http://<your-mac-lan-ip>:8000` on iPhone Safari or Android Chrome.
+  - *Note*: Web Vibration API (`navigator.vibrate`) requires **Android Chrome** over **HTTPS** or `localhost` (GitHub Pages provides HTTPS automatically).
+
+---
+
+## Core Experimental Design (Track 1)
+
+| Parameter | Value / Rule |
+| :--- | :--- |
+| **Controls** | Tap anywhere on canvas (`pointerdown`) to toggle between Left (`0`) and Right (`1`) lane; `120 ms` debounce cooldown prevents accidental double-tap snap-back. |
+| **Resolution Independence** | Normalized vertical space (`y = 0.0` top → `1.0` bottom); player fixed at `y = 0.80`; all warning thresholds computed via **Time-to-Contact (`ttcMs`)**. |
+| **Frame-Rate Independence** | `requestAnimationFrame` + `performance.now()` delta-time physics (identical behavior on 60Hz / 90Hz / 120Hz phones). |
+| **Warning Zones ($D_{\text{warn}}$)** | Evaluated only for the nearest upcoming obstacle in the player's **current lane**:<br>• `zone 0`: `ttcMs > 1500 ms` or no obstacle ahead (Safe)<br>• `zone 1` (Far): `1000 < ttcMs <= 1500 ms` (records baseline $t_0$)<br>• `zone 2` (Mid): `500 < ttcMs <= 1000 ms`<br>• `zone 3` (Imminent): `0 < ttcMs <= 500 ms` |
+| **Visual Degradation (Fog)** | Alternating `15s Clear` / `15s Foggy` blocks with `1.5s` smoothstep alpha fade. `MAX_FOG_ALPHA = 0.78` (exported top-level constant in `game.js` for Pilot calibration). |
+| **Collision Behavior** | Subtle edge red flash + brief horizontal shake; **does not pause or stop** the run so every participant completes the exact same obstacle count. |
+| **Deterministic Seeds** | `practice` (60s, 20 obstacles: 10 Clear / 10 Foggy) and `seed_1`–`seed_4` (120s each, 40 obstacles: 20 Clear / 20 Foggy, 20 Left / 20 Right, min spacing `> 2.1s`). |
+
+---
+
+## Deploying to GitHub Pages (For Android Testing)
+
+1. Push this repository to GitHub.
+2. Go to **Settings → Pages → Build and deployment**.
+3. Set **Source** to `Deploy from a branch`, select `main` and `/ (root)`, then click **Save**.
+4. Open the generated `https://<username>.github.io/<repo>/` URL directly in Android Chrome (HTTPS enabled for Web Audio + Vibration + full-screen PWA testing).
+
+---
+
+## Handoff to Track 2
+
+See **[HANDOFF_TRACK2.md](./HANDOFF_TRACK2.md)** for the complete `GameHooks` contract, timebase specification, integration snippet, and JSON log schema.

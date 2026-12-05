@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Feel and Hear the Obstacle — DT2140</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main class="app-shell">
+    <!-- Full-screen Game Canvas Container -->
+    <div id="game-container">
+      <canvas id="game-canvas" aria-label="Two-lane runner game"></canvas>
+    </div>
+
+    <!-- Toggleable Compact Debug HUD (Track 1 standalone testing) -->
+    <aside id="debug-hud" class="debug-hud hidden" aria-live="off">
+      <div class="hud-row">
+        <span id="hud-zone" class="hud-pill zone-0">ZONE 0</span>
+        <span id="hud-ttc">TTC: —</span>
+        <span id="hud-vis" class="hud-pill">CLEAR (0.00)</span>
+        <button id="hud-stop-btn" class="hud-stop-btn" type="button">Stop</button>
+      </div>
+      <div class="hud-row">
+        <span id="hud-rt">RT: —</span>
+        <span id="hud-col">COL: 0</span>
+        <span id="hud-prem">PREM: 0</span>
+        <span id="hud-time">120.0s</span>
+      </div>
+    </aside>
+
+    <!-- Start Configuration Overlay -->
+    <section id="start-overlay" class="overlay">
+      <div class="card">
+        <div class="card-header">
+          <span class="badge">KTH DT2140 · Track 1</span>
+          <h1>Feel &amp; Hear the Obstacle</h1>
+          <p class="subtitle">
+            Tap anywhere to switch lanes. Avoid incoming obstacles across Clear and Foggy blocks.
+          </p>
+        </div>
+
+        <form id="config-form" class="form-grid" novalidate>
+          <div class="field-row">
+            <div class="field">
+              <label for="participant-id">Participant ID</label>
+              <input
+                id="participant-id"
+                name="participantId"
+                type="text"
+                value="P01"
+                autocomplete="off"
+                autocapitalize="characters"
+                required
+              />
+            </div>
+
+            <div class="field">
+              <label for="order-group">Order Group</label>
+              <select id="order-group" name="orderGroup">
+                <option value="1">Group 1</option>
+                <option value="2">Group 2</option>
+                <option value="3">Group 3</option>
+                <option value="4">Group 4</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Condition</label>
+            <div class="segmented" role="radiogroup" aria-label="Feedback condition">
+              <input type="radio" id="cond-v" name="condition" value="V" />
+              <label for="cond-v">V</label>
+
+              <input type="radio" id="cond-va" name="condition" value="V+A" />
+              <label for="cond-va">V+A</label>
+
+              <input type="radio" id="cond-vh" name="condition" value="V+H" checked />
+              <label for="cond-vh">V+H</label>
+
+              <input type="radio" id="cond-vah" name="condition" value="V+A+H" />
+              <label for="cond-vah">V+A+H</label>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="seed-id">Level Seed</label>
+            <select id="seed-id" name="seedId">
+              <option value="practice">Practice (60s · 20 obstacles)</option>
+              <option value="seed_1" selected>Seed 1 (120s · 40 obstacles)</option>
+              <option value="seed_2">Seed 2 (120s · 40 obstacles)</option>
+              <option value="seed_3">Seed 3 (120s · 40 obstacles)</option>
+              <option value="seed_4">Seed 4 (120s · 40 obstacles)</option>
+            </select>
+          </div>
+
+          <label class="toggle-row" for="toggle-debug">
+            <span>Show Debug HUD</span>
+            <input id="toggle-debug" type="checkbox" checked />
+          </label>
+
+          <button id="start-btn" class="btn-primary" type="submit">Start Trial</button>
+        </form>
+
+        <p class="hint-text">Desktop testing: click canvas or press Space / Arrow keys.</p>
+      </div>
+    </section>
+
+    <!-- End-of-Run Summary Overlay -->
+    <section id="summary-overlay" class="overlay hidden">
+      <div class="card">
+        <div class="card-header">
+          <span class="badge">Trial Complete</span>
+          <h2>Run Summary</h2>
+        </div>
+
+        <div id="summary-meta" class="summary-meta"></div>
+
+        <table class="summary-table">
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th>Clear</th>
+              <th>Foggy</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Collisions</td>
+              <td id="sum-col-clear">0</td>
+              <td id="sum-col-foggy">0</td>
+            </tr>
+            <tr>
+              <td>Avoided Threats</td>
+              <td id="sum-avoid-clear">0</td>
+              <td id="sum-avoid-foggy">0</td>
+            </tr>
+            <tr>
+              <td>Mean RT (ms)</td>
+              <td id="sum-rt-clear">—</td>
+              <td id="sum-rt-foggy">—</td>
+            </tr>
+            <tr>
+              <td>Premature Switches</td>
+              <td id="sum-prem-clear">0</td>
+              <td id="sum-prem-foggy">0</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="button-group">
+          <button id="back-setup-btn" class="btn-secondary" type="button">Setup</button>
+          <button id="run-again-btn" class="btn-primary" type="button">Run Again</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { GameEngine } from "./game.js";
+    import { SEED_PRESETS } from "./seeds.js";
+
+    // DOM Elements
+    const canvas = document.getElementById("game-canvas");
+    const startOverlay = document.getElementById("start-overlay");
+    const summaryOverlay = document.getElementById("summary-overlay");
+    const configForm = document.getElementById("config-form");
+    const debugHud = document.getElementById("debug-hud");
+    const toggleDebug = document.getElementById("toggle-debug");
+    const hudStopBtn = document.getElementById("hud-stop-btn");
+    const backSetupBtn = document.getElementById("back-setup-btn");
+    const runAgainBtn = document.getElementById("run-again-btn");
+
+    // Debug HUD fields
+    const hudZone = document.getElementById("hud-zone");
+    const hudTtc = document.getElementById("hud-ttc");
+    const hudVis = document.getElementById("hud-vis");
+    const hudRt = document.getElementById("hud-rt");
+    const hudCol = document.getElementById("hud-col");
+    const hudPrem = document.getElementById("hud-prem");
+    const hudTime = document.getElementById("hud-time");
+
+    // Summary fields
+    const summaryMeta = document.getElementById("summary-meta");
+    const sumColClear = document.getElementById("sum-col-clear");
+    const sumColFoggy = document.getElementById("sum-col-foggy");
+    const sumAvoidClear = document.getElementById("sum-avoid-clear");
+    const sumAvoidFoggy = document.getElementById("sum-avoid-foggy");
+    const sumRtClear = document.getElementById("sum-rt-clear");
+    const sumRtFoggy = document.getElementById("sum-rt-foggy");
+    const sumPremClear = document.getElementById("sum-prem-clear");
+    const sumPremFoggy = document.getElementById("sum-prem-foggy");
+
+    let activeEngine = null;
+    let lastConfig = null;
+
+    /**
+     * Lightweight MockHooks fallback for standalone Track 1 testing.
+     *
+     * Track 2 Integration:
+     *   To attach `audio_haptics.js` and `logger.js`, either:
+     *   1. Assign a composed `GameHooks` object to `window.ExperimentHooks`, OR
+     *   2. Import and compose them here in `resolveGameHooks()`.
+     */
+    function createMockHooks(onTrialEndUi) {
+      return {
+        onTrialStart(config, startTimestampMs) {
+          console.info("[MockHooks] onTrialStart", { config, startTimestampMs });
+        },
+        onWarningZoneChange(payload) {
+          console.info("[MockHooks] onWarningZoneChange", payload);
+        },
+        onFogStateChange(payload) {
+          console.info("[MockHooks] onFogStateChange", payload);
+        },
+        onPlayerSwitch(payload) {
+          console.info("[MockHooks] onPlayerSwitch", payload);
+        },
+        onObstacleResolved(payload) {
+          console.info("[MockHooks] onObstacleResolved", payload);
+        },
+        onTrialEnd(summaryStats, endTimestampMs) {
+          console.info("[MockHooks] onTrialEnd", { summaryStats, endTimestampMs });
+          onTrialEndUi(summaryStats);
+        }
+      };
+    }
+
+    /**
+     * Wraps Track 2 hooks (if present on window.ExperimentHooks) or MockHooks
+     * while always invoking the Track 1 summary overlay on trial end.
+     */
+    function resolveGameHooks(onTrialEndUi) {
+      const external = window.ExperimentHooks;
+      if (!external) {
+        return createMockHooks(onTrialEndUi);
+      }
+      return {
+        onTrialStart: (cfg, ts) => external.onTrialStart?.(cfg, ts),
+        onWarningZoneChange: (p) => external.onWarningZoneChange?.(p),
+        onFogStateChange: (p) => external.onFogStateChange?.(p),
+        onPlayerSwitch: (p) => external.onPlayerSwitch?.(p),
+        onObstacleResolved: (p) => external.onObstacleResolved?.(p),
+        onTrialEnd: (summary, ts) => {
+          external.onTrialEnd?.(summary, ts);
+          onTrialEndUi(summary);
+        }
+      };
+    }
+
+    function readTrialConfig() {
+      const formData = new FormData(configForm);
+      const participantId = String(formData.get("participantId") || "P01").trim() || "P01";
+      const orderGroup = Number(formData.get("orderGroup") || 1);
+      const condition = String(formData.get("condition") || "V+H");
+      const seedId = String(formData.get("seedId") || "seed_1");
+      const preset = SEED_PRESETS[seedId] || SEED_PRESETS.seed_1;
+
+      return {
+        participantId,
+        orderGroup,
+        condition,
+        seedId,
+        runDurationMs: preset.runDurationMs
+      };
+    }
+
+    function updateDebugHud(state) {
+      if (debugHud.classList.contains("hidden")) return;
+
+      hudZone.textContent = `ZONE ${state.zone}`;
+      hudZone.className = `hud-pill zone-${state.zone}`;
+
+      hudTtc.textContent =
+        state.ttcMs !== null ? `TTC: ${Math.round(state.ttcMs)}ms` : "TTC: —";
+
+      hudVis.textContent = `${state.visualState.toUpperCase()} (${state.fogOpacity.toFixed(2)})`;
+      hudVis.className = `hud-pill ${state.visualState === "foggy" ? "state-foggy" : ""}`;
+
+      hudRt.textContent =
+        state.lastRtMs !== null ? `RT: ${Math.round(state.lastRtMs)}ms` : "RT: —";
+      hudCol.textContent = `COL: ${state.collisions}`;
+      hudPrem.textContent = `PREM: ${state.premature}`;
+      hudTime.textContent = `${(state.remainingMs / 1000).toFixed(1)}s`;
+    }
+
+    function showSummaryOverlay(summaryStats) {
+      debugHud.classList.add("hidden");
+
+      const cfg = lastConfig || {};
+      summaryMeta.innerHTML = `
+        <span class="meta-chip">${cfg.participantId || "—"}</span>
+        <span class="meta-chip">Group ${cfg.orderGroup || "—"}</span>
+        <span class="meta-chip">${cfg.condition || "—"}</span>
+        <span class="meta-chip">${cfg.seedId || "—"}</span>
+      `;
+
+      sumColClear.textContent = String(summaryStats.collisions_clear);
+      sumColFoggy.textContent = String(summaryStats.collisions_foggy);
+      sumAvoidClear.textContent = String(summaryStats.avoided_clear);
+      sumAvoidFoggy.textContent = String(summaryStats.avoided_foggy);
+      sumRtClear.textContent =
+        summaryStats.mean_rt_clear_ms !== null ? `${summaryStats.mean_rt_clear_ms}` : "—";
+      sumRtFoggy.textContent =
+        summaryStats.mean_rt_foggy_ms !== null ? `${summaryStats.mean_rt_foggy_ms}` : "—";
+      sumPremClear.textContent = String(summaryStats.premature_actions_clear);
+      sumPremFoggy.textContent = String(summaryStats.premature_actions_foggy);
+
+      summaryOverlay.classList.remove("hidden");
+    }
+
+    function startTrial(config) {
+      if (activeEngine) {
+        activeEngine.destroy();
+        activeEngine = null;
+      }
+
+      lastConfig = config;
+      startOverlay.classList.add("hidden");
+      summaryOverlay.classList.add("hidden");
+
+      if (toggleDebug.checked) {
+        debugHud.classList.remove("hidden");
+      } else {
+        debugHud.classList.add("hidden");
+      }
+
+      const hooks = resolveGameHooks(showSummaryOverlay);
+      activeEngine = new GameEngine(canvas, config, hooks, {
+        onHudUpdate: updateDebugHud
+      });
+      activeEngine.start();
+    }
+
+    // Form submit -> Start Trial (runs directly inside user gesture)
+    configForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      startTrial(readTrialConfig());
+    });
+
+    hudStopBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (activeEngine) {
+        activeEngine.stop();
+      }
+    });
+
+    backSetupBtn.addEventListener("click", () => {
+      summaryOverlay.classList.add("hidden");
+      startOverlay.classList.remove("hidden");
+    });
+
+    runAgainBtn.addEventListener("click", () => {
+      if (lastConfig) {
+        startTrial(lastConfig);
+      }
+    });
+  </script>
+</body>
+</html>
