@@ -155,6 +155,7 @@
 
         <div class="button-group">
           <button id="back-setup-btn" class="btn-secondary" type="button">Setup</button>
+          <button id="export-csv-btn" class="btn-secondary" type="button">Export CSV</button>
           <button id="run-again-btn" class="btn-primary" type="button">Run Again</button>
         </div>
       </div>
@@ -164,6 +165,8 @@
   <script type="module">
     import { GameEngine } from "./game.js";
     import { SEED_PRESETS } from "./seeds.js";
+    import { createAudioHaptics } from "./audio_haptics.js";
+    import { createLogger, exportAllTrialsCsv } from "./logger.js";
 
     // DOM Elements
     const canvas = document.getElementById("game-canvas");
@@ -175,6 +178,29 @@
     const hudStopBtn = document.getElementById("hud-stop-btn");
     const backSetupBtn = document.getElementById("back-setup-btn");
     const runAgainBtn = document.getElementById("run-again-btn");
+    const exportCsvBtn = document.getElementById("export-csv-btn");
+
+    const audioHaptics = createAudioHaptics();
+    const logger = createLogger();
+
+    // Track 2 owns feedback and telemetry; game.js remains unchanged.
+    window.ExperimentHooks = {
+      onTrialStart(config, startTimestampMs) {
+        audioHaptics.onTrialStart(config, startTimestampMs);
+        logger.onTrialStart(config, startTimestampMs);
+      },
+      onWarningZoneChange(payload) {
+        audioHaptics.onWarningZoneChange(payload);
+        logger.onWarningZoneChange(payload);
+      },
+      onFogStateChange(payload) { logger.onFogStateChange(payload); },
+      onPlayerSwitch(payload) { logger.onPlayerSwitch(payload); },
+      onObstacleResolved(payload) { logger.onObstacleResolved(payload); },
+      onTrialEnd(summaryStats, endTimestampMs) {
+        audioHaptics.onTrialEnd(summaryStats, endTimestampMs);
+        logger.onTrialEnd(summaryStats, endTimestampMs);
+      }
+    };
 
     // Debug HUD fields
     const hudZone = document.getElementById("hud-zone");
@@ -360,6 +386,8 @@
         startTrial(lastConfig);
       }
     });
+
+    exportCsvBtn.addEventListener("click", () => exportAllTrialsCsv());
   </script>
 </body>
 </html>

@@ -65,3 +65,41 @@ python3 -m http.server 8000
 ## Handoff to Track 2
 
 See **[HANDOFF_TRACK2.md](./HANDOFF_TRACK2.md)** for the complete `GameHooks` contract, timebase specification, integration snippet, and JSON log schema.
+
+## Track 2: Audio, Haptics & Telemetry
+
+The repository includes `audio_haptics.js` and `logger.js`. No build step or
+dependency installation is required.
+
+Run locally with a static server:
+
+```bash
+python3 -m http.server 8000
+```
+
+Open `http://localhost:8000` in desktop Chrome. Completed trials automatically
+download a JSON file and are also retained in `localStorage`. The Summary
+overlay's **Export CSV** button exports all saved trials as one CSV, with
+participant, condition, seed, obstacle, and premature-switch fields linked in
+each row. Storage keys include participant, condition, seed, and a unique trial
+ID, so completed trials do not overwrite each other.
+
+### Android pilot checklist
+
+- Use Android Chrome over HTTPS (GitHub Pages is suitable); iPhone Safari is
+  not a valid vibration test target for this project.
+- Test each condition: `V` = no sound/no vibration, `V+A` = sound only,
+  `V+H` = vibration only, and `V+A+H` = both.
+- Verify Zone 1/2/3 vibration pulses are respectively slow, medium, and fast
+  and remain distinguishable while holding the phone normally. Calibrate
+  `FEEDBACK_CONFIG.haptics` in `audio_haptics.js` if needed; the API cannot
+  control vibration amplitude.
+- Calibrate `FEEDBACK_CONFIG.audio.masterGain`, tone duration, frequencies,
+  and intervals so the tones are audible but comfortable and distinguishable.
+- Confirm Zone 0, the Debug HUD Stop button, and trial completion stop both
+  feedback channels immediately.
+- Confirm JSON contains participant, order group, condition, seed, screen, all
+  hook event arrays, obstacle outcomes, avoided-only RTs, and Clear/Foggy
+  summary values. Refresh after completing a trial and verify it remains
+  available through Export CSV.
+- For formal data collection, turn off **Show Debug HUD** before starting.
