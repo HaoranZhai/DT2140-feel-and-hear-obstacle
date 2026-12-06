@@ -88,6 +88,10 @@ ID, so completed trials do not overwrite each other.
 
 - Use Android Chrome over HTTPS (GitHub Pages is suitable); iPhone Safari is
   not a valid vibration test target for this project.
+- On the setup screen, tap **Test vibration (0.5 s)**. If the API is unavailable
+  or rejects the request, use Android Chrome directly. If the request is
+  accepted but no pulse is felt, check system vibration and Do Not Disturb
+  settings; a `true` return value does not prove the hardware moved.
 - Test each condition: `V` = no sound/no vibration, `V+A` = sound only,
   `V+H` = vibration only, and `V+A+H` = both.
 - Verify Zone 1/2/3 vibration pulses are respectively slow, medium, and fast

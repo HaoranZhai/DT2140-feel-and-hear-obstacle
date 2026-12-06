@@ -108,6 +108,8 @@
         </form>
 
         <p class="hint-text">Desktop testing: click canvas or press Space / Arrow keys.</p>
+        <button id="test-vibration-btn" class="btn-secondary" type="button">Test vibration (0.5 s)</button>
+        <p id="vibration-test-status" class="hint-text" role="status" aria-live="polite"></p>
       </div>
     </section>
 
@@ -179,6 +181,8 @@
     const backSetupBtn = document.getElementById("back-setup-btn");
     const runAgainBtn = document.getElementById("run-again-btn");
     const exportCsvBtn = document.getElementById("export-csv-btn");
+    const testVibrationBtn = document.getElementById("test-vibration-btn");
+    const vibrationTestStatus = document.getElementById("vibration-test-status");
 
     const audioHaptics = createAudioHaptics();
     const logger = createLogger();
@@ -388,6 +392,21 @@
     });
 
     exportCsvBtn.addEventListener("click", () => exportAllTrialsCsv());
+
+    testVibrationBtn.addEventListener("click", () => {
+      if (typeof navigator.vibrate !== "function") {
+        vibrationTestStatus.textContent = "Vibration API unavailable in this browser. Open this page in Android Chrome.";
+        return;
+      }
+      try {
+        const accepted = navigator.vibrate(500);
+        vibrationTestStatus.textContent = accepted
+          ? "Vibration request accepted. Did you feel a 0.5 s pulse? If not, check Android vibration and Do Not Disturb settings."
+          : "Vibration request rejected by the browser. Try Android Chrome directly and tap this button again.";
+      } catch (error) {
+        vibrationTestStatus.textContent = `Vibration request failed: ${error.name}`;
+      }
+    });
   </script>
 </body>
 </html>
