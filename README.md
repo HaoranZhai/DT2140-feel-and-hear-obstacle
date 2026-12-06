@@ -14,8 +14,8 @@ runner-prototype/
 ├── styles.css          # [Track 1 · Done] Portrait 100dvh mobile layout (no zoom / no overscroll)
 ├── seeds.js            # [Track 1 · Done] Mulberry32 deterministic level generator (Practice + Seeds 1–4)
 ├── game.js             # [Track 1 · Done] Delta-time physics, fog state machine, Canvas renderer, GameHooks bus
-├── audio_haptics.js    # [Track 2 · TODO] Web Audio 3-tier tones + Web Vibration 3-tier pulse patterns
-├── logger.js           # [Track 2 · TODO] Event telemetry, localStorage backup, JSON/CSV export
+├── audio_haptics.js    # [Track 2 · Done] Web Audio 3-tier tones + Web Vibration 3-tier pulse patterns
+├── logger.js           # [Track 2 · Done] Event telemetry, localStorage backup, JSON/CSV export
 ├── README.md           # Project overview & quick start
 └── HANDOFF_TRACK2.md   # Detailed integration & handoff guide for Track 2 teammate
 ```
@@ -88,10 +88,6 @@ ID, so completed trials do not overwrite each other.
 
 - Use Android Chrome over HTTPS (GitHub Pages is suitable); iPhone Safari is
   not a valid vibration test target for this project.
-- On the setup screen, tap **Test vibration (0.5 s)**. If the API is unavailable
-  or rejects the request, use Android Chrome directly. If the request is
-  accepted but no pulse is felt, check system vibration and Do Not Disturb
-  settings; a `true` return value does not prove the hardware moved.
 - Test each condition: `V` = no sound/no vibration, `V+A` = sound only,
   `V+H` = vibration only, and `V+A+H` = both.
 - Verify Zone 1/2/3 vibration pulses are respectively slow, medium, and fast
